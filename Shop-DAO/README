@@ -1,0 +1,284 @@
+# Decentralized Commerce Marketplace (DCM)
+A community-governed marketplace smart contract built on Stacks blockchain where stakeholders collectively manage product listings, order fulfillment, treasury funds, and platform governance through decentralized autonomous organization (DAO) mechanisms.
+
+##  Features
+### Core Marketplace Functions
+- **Product Management**: Create, modify, and toggle product listings
+- **Order Processing**: Submit orders, fulfill orders, and handle cancellations
+- **Escrow System**: Automatic payment escrow with commission handling
+- **Inventory Tracking**: Real-time inventory management
+
+### Governance & DAO Features
+- **Membership System**: Stake-based membership with voting rights
+- **Proposal System**: Submit and vote on governance proposals
+- **Treasury Management**: Community-controlled fund allocation
+- **Weighted Voting**: Voting power based on stake amount
+
+### Security Features
+- **Input Validation**: Comprehensive validation of all user inputs
+- **Access Control**: Role-based permissions for different operations
+- **Anti-Double Voting**: Prevents members from voting multiple times
+- **Escrow Protection**: Funds held securely until order completion
+
+##  Contract Overview
+### Constants & Configuration
+- **Commission Rate**: 1% marketplace commission on all sales
+- **Minimum Stake**: 1 STX required for membership
+- **Voting Duration**: ~1 day (144 blocks) for proposal voting
+- **Maximum Limits**: Configurable limits for names, descriptions, and amounts
+
+### Data Structures
+#### Members
+```clarity
+marketplace-members: principal -> uint  ; Member address -> Stake amount
+```
+
+#### Products
+```clarity
+product-catalog: uint -> {
+    product-owner: principal,
+    product-name: (string-ascii 50),
+    product-description: (string-ascii 200),
+    unit-price: uint,
+    available-quantity: uint,
+    is-active-listing: bool,
+    creation-block-height: uint
+}
+```
+
+#### Orders
+```clarity
+marketplace-orders: uint -> {
+    purchasing-member: principal,
+    referenced-product-id: uint,
+    ordered-quantity: uint,
+    total-order-value: uint,
+    current-order-status: (string-ascii 20),
+    order-creation-block: uint
+}
+```
+
+#### Governance Proposals
+```clarity
+governance-proposals: uint -> {
+    proposal-creator: principal,
+    proposal-title: (string-ascii 50),
+    proposal-description: (string-ascii 200),
+    proposal-category: (string-ascii 20),
+    target-recipient: (optional principal),
+    requested-amount: uint,
+    supporting-votes: uint,
+    opposing-votes: uint,
+    voting-deadline-block: uint,
+    is-proposal-executed: bool
+}
+```
+
+##  Installation & Deployment
+### Prerequisites
+- [Clarinet](https://docs.hiro.so/stacks/clarinet) installed
+- Stacks wallet for deployment
+- Basic understanding of Clarity smart contracts
+
+### Local Development
+```bash
+# Clone the repository
+git clone <your-repo-url>
+cd decentralized-commerce-marketplace
+
+# Check contract syntax
+clarinet check
+
+# Run tests
+clarinet test
+
+# Deploy to local devnet
+clarinet deploy --devnet
+```
+
+### Testnet Deployment
+```bash
+# Deploy to Stacks testnet
+stx deploy_contract -x -t dao-marketplace contracts/dao-marketplace.clar
+```
+
+##  Usage Guide
+### 1. Membership Registration
+Before using the marketplace, users must register as members by staking STX:
+
+```clarity
+;; Register with minimum stake (1 STX = 1,000,000 microstacks)
+(contract-call? .dao-marketplace register-marketplace-membership u1000000)
+```
+
+### 2. Product Management
+
+#### Create Product Listing
+```clarity
+(contract-call? .dao-marketplace create-product-listing 
+    "Product Name"
+    "Product description here"
+    u5000000  ; Price in microstacks (5 STX)
+    u10       ; Available quantity
+)
+```
+
+#### Modify Existing Product
+```clarity
+(contract-call? .dao-marketplace modify-existing-product
+    u1        ; Product ID
+    "Updated Name"
+    "Updated description"
+    u6000000  ; New price
+    u15       ; New quantity
+)
+```
+
+#### Toggle Product Availability
+```clarity
+(contract-call? .dao-marketplace toggle-product-availability u1 false)
+```
+
+### 3. Order Management
+
+#### Submit Purchase Order
+```clarity
+(contract-call? .dao-marketplace submit-purchase-order 
+    u1  ; Product ID
+    u2  ; Desired quantity
+)
+```
+
+#### Fulfill Order (Product Owner)
+```clarity
+(contract-call? .dao-marketplace complete-order-fulfillment u1)
+```
+
+#### Cancel Order (Buyer)
+```clarity
+(contract-call? .dao-marketplace cancel-pending-order u1)
+```
+
+### 4. Governance & Proposals
+
+#### Submit Governance Proposal
+```clarity
+;; Treasury allocation proposal
+(contract-call? .dao-marketplace submit-governance-proposal
+    "Fund Development"
+    "Allocate 100 STX for platform development"
+    "treasury-allocation"
+    (some 'SP123...RECIPIENT-ADDRESS)
+    u100000000  ; 100 STX in microstacks
+)
+
+;; Parameter update proposal  
+(contract-call? .dao-marketplace submit-governance-proposal
+    "Update Min Stake"
+    "Increase minimum membership stake to 2 STX"
+    "parameter-update"
+    none
+    u2000000
+)
+```
+#### Vote on Proposals
+```clarity
+;; Vote in favor
+(contract-call? .dao-marketplace cast-governance-vote u1 true)
+
+;; Vote against
+(contract-call? .dao-marketplace cast-governance-vote u1 false)
+```
+
+#### Execute Approved Proposals
+```clarity
+(contract-call? .dao-marketplace execute-approved-proposal u1)
+```
+
+##  API Reference
+### Public Functions
+
+#### Membership Functions
+- `register-marketplace-membership(stake-contribution: uint)` - Register as member
+- `withdraw-membership-stake()` - Withdraw stake and leave
+
+#### Product Functions
+- `create-product-listing(name, description, price, quantity)` - Create new product
+- `modify-existing-product(id, name, description, price, quantity)` - Update product
+- `toggle-product-availability(id, active)` - Enable/disable product
+
+#### Order Functions
+- `submit-purchase-order(product-id, quantity)` - Place order
+- `complete-order-fulfillment(order-id)` - Fulfill order
+- `cancel-pending-order(order-id)` - Cancel order
+
+#### Governance Functions
+- `submit-governance-proposal(title, description, category, recipient, amount)` - Submit proposal
+- `cast-governance-vote(proposal-id, vote)` - Vote on proposal
+- `execute-approved-proposal(proposal-id)` - Execute approved proposal
+
+### Read-Only Functions
+#### Information Queries
+- `get-member-stake-info(member)` - Get member's stake
+- `get-product-details(product-id)` - Get product information
+- `get-order-information(order-id)` - Get order details
+- `get-proposal-details(proposal-id)` - Get proposal information
+- `get-treasury-balance()` - Get treasury balance
+- `get-platform-statistics()` - Get platform stats
+- `check-member-voting-status(proposal-id, member)` - Check if member voted
+- `get-governance-parameters()` - Get governance settings
+- `get-valid-proposal-categories()` - Get valid proposal types
+
+##  Governance System
+### Proposal Categories
+1. **treasury-allocation**: Allocate funds from treasury
+2. **parameter-update**: Update platform parameters
+3. **member-action**: Actions related to member management
+
+### Voting Mechanism
+- **Stake-weighted voting**: Voting power proportional to stake
+- **Simple majority**: Proposals pass if supporting votes > opposing votes
+- **Time-limited**: Voting period of ~1 day (144 blocks)
+- **Anti-double voting**: Members can only vote once per proposal
+
+### Treasury Management
+- **Commission collection**: 1% of all sales goes to treasury
+- **Member stakes**: Initial funding from member registrations
+- **Community control**: All allocations require governance approval
+
+##  Security Features
+### Input Validation
+- All user inputs are validated against predefined constraints
+- Proposal categories must match predefined whitelist
+- Amount limits prevent excessive treasury requests
+- String lengths are bounded to prevent overflow
+
+### Access Control
+- **Member-only actions**: Most functions require membership
+- **Owner-only operations**: Product management restricted to owners
+- **Role-based permissions**: Different roles for different operations
+
+### Anti-Abuse Measures
+- **Minimum stakes**: Prevents spam membership
+- **Voting limits**: One vote per member per proposal
+- **Time locks**: Proposals have voting periods
+- **Escrow system**: Funds held securely during transactions
+
+##  Error Codes
+| Code | Constant | Description |
+|------|----------|-------------|
+| 100 | ERR-UNAUTHORIZED-ACCESS | User lacks required permissions |
+| 101 | ERR-RESOURCE-NOT-FOUND | Requested resource doesn't exist |
+| 102 | ERR-RESOURCE-ALREADY-EXISTS | Resource already exists |
+| 103 | ERR-INSUFFICIENT-TREASURY-FUNDS | Treasury lacks required funds |
+| 104 | ERR-INVALID-AMOUNT-PROVIDED | Invalid amount specified |
+| 105 | ERR-INVALID-PROPOSAL-DATA | Invalid proposal information |
+| 106 | ERR-VOTING-PERIOD-EXPIRED | Voting deadline has passed |
+| 107 | ERR-VOTING-STILL-ACTIVE | Voting period still ongoing |
+| 108 | ERR-MEMBER-ALREADY-VOTED | Member already cast vote |
+| 109 | ERR-INSUFFICIENT-MEMBER-STAKE | Member stake below minimum |
+| 110 | ERR-PRODUCT-NOT-AVAILABLE | Product unavailable or out of stock |
+| 111 | ERR-INVALID-ORDER-STATUS | Invalid order status for operation |
+| 112 | ERR-MINIMUM-STAKE-REQUIRED | Minimum stake requirement not met |
+| 113 | ERR-INVALID-PROPOSAL-CATEGORY | Invalid proposal category |
+| 114 | ERR-INVALID-RECIPIENT | Invalid recipient for treasury proposal |
